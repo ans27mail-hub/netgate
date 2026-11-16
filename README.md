@@ -51,7 +51,7 @@ For developers and AI assistants: start with **[AGENTS.md](AGENTS.md)**, then `d
 | `netgate version` | Show the version running now |
 | `netgate status` / `logs` / `restart` / `stop` / `start` | Day-to-day control |
 
-App folder: `~/apps/netgate` · UI: http://localhost:8090 · Settings: `~/apps/netgate/.env`
+App folder: `~/apps/netgate` · UI: http://localhost:8095 (port: `NETGATE_PORT` in `.env`) · Settings: `~/apps/netgate/.env`
 
 ## Fresh install (new machine)
 

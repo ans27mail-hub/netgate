@@ -10,7 +10,7 @@ The full developer guide is in the GitHub repository: **AGENTS.md** (start here)
 ## Containers (docker-compose.yml)
 | Service | What it does |
 |---|---|
-| web | FastAPI app, the pages you see (port 8090) |
+| web | FastAPI app, the pages you see (port 8095, or NETGATE_PORT in .env) |
 | worker | runs searches and enrich jobs (queue `netgate`) |
 | night-worker | runs the night batch (queue `netgate-night`) |
 | scheduler | starts the night run, cleans the cache and old requests |

@@ -3,7 +3,7 @@
 ## Containers (`docker-compose.yml`)
 | Service | Image / command | Role |
 |---|---|---|
-| `web` | `uvicorn app.main:app` (port 8090 → 8000) | All pages. Runs database upgrades at start-up. |
+| `web` | `uvicorn app.main:app` (port 8095 → 8000; `NETGATE_PORT` in `.env`) | All pages. Runs database upgrades at start-up. |
 | `worker` | `python -m app.worker netgate` → `rq worker netgate` | Discover and Enrich requests (v0.9: at start, marks its leftover running requests Interrupted and re-queues waiting ones) |
 | `night-worker` | `python -m app.worker netgate-night` | The night run (so daytime jobs don't wait) |
 | `scheduler` | `python -m app.scheduler` | Starts the night run in its window; every minute: requests with no progress for 30 min → Interrupted; hourly: purge page cache, deleted requests (30 d), traces (14 d), log (60 d) |

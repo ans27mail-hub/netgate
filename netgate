@@ -47,7 +47,8 @@ deploy() {
   ensure_secret
   docker compose up -d --build --remove-orphans
   docker image prune -f >/dev/null
-  echo "NetGate now on version $(current_version) - http://localhost:8090"
+  port=$(grep -E '^NETGATE_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2-)
+  echo "NetGate now on version $(current_version) - http://localhost:${port:-8095}"
 }
 
 case "$1" in

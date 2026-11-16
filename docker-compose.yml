@@ -3,7 +3,7 @@ services:
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
-      - "8090:8000"            # NetGate UI -> http://localhost:8090
+      - "${NETGATE_PORT:-8095}:8000"   # NetGate UI -> http://localhost:8095 (change with NETGATE_PORT in .env)
     env_file: .env
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups:ro   # to list and download backups

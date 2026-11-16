@@ -7,7 +7,7 @@ Everything is in `docker-compose.yml`, started by `netgate update` in `~/apps/ne
 
 | Container | Does | If it is down |
 |---|---|---|
-| `web` | All pages (port **8090**). Runs the database upgrade at start. | NetGate can't be opened. Jobs already queued keep running. |
+| `web` | All pages (port **8095**, `NETGATE_PORT` in `.env`). Runs the database upgrade at start. | NetGate can't be opened. Jobs already queued keep running. |
 | `worker` | Discover and Enrich requests (queue `netgate`) | Requests wait in **Waiting** |
 | `night-worker` | The night run (queue `netgate-night`) | The night run doesn't happen |
 | `scheduler` | Starts the night run in its window; hourly clean-up (page cache, deleted requests after 30 days, traces 14 days, log 60 days, logins 180 days) | No night run, no clean-up |

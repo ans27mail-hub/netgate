@@ -2,6 +2,9 @@
 
 A dated log of choices and why. Newest first within each date. Don't undo one without asking the owner.
 
+## 2026-11-16 (after v1.0)
+- **Port 8095 by default** (owner): `docker-compose.yml` publishes `${NETGATE_PORT:-8095}`. A different port goes in `.env` as `NETGATE_PORT=…`, never in `docker-compose.yml`, because `netgate update` resets every tracked file (a local port change to 8095 was lost by the v1.0 update).
+
 ## 2026-10-20 (v1.0)
 - **Everything in one version:** the owner moved the Testing Guide and the Keyword Library into v1.0 and asked for directory cards to open on a click anywhere; testing and fixes follow in v1.1.
 - **Keyword Library:** starter categories Products, Buyer types, Countries and cities, Extra words, plus “From directories” with every existing directory keyword (linked by `term_ids`). Combinations: one word from each ticked category, at most 100. Warnings: reject list, already a keyword (same language), searched in the last 14 days. Permission *Manage the keyword library* goes to every role that may manage directories; anyone who may run requests may open the library and the builder. Languages offered: German, Italian, French, Spanish, Dutch, Polish, Portuguese, Swedish, Danish, Czech, Greek, Turkish, Arabic, Urdu. *(Defaults chosen.)*

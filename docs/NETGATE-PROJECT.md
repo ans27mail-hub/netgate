@@ -90,7 +90,7 @@ Per person (People → a user → What This Person Sees):
 
 ## Server Setup and Commands
 
-NetGate lives in `~/apps/netgate` in WSL and opens at http://localhost:8090. Its settings file is `~/apps/netgate/.env`.
+NetGate lives in `~/apps/netgate` in WSL and opens at http://localhost:8095 (to use another port, put `NETGATE_PORT=…` in `.env`). Its settings file is `~/apps/netgate/.env`.
 
 Fresh install on a new machine:
 
