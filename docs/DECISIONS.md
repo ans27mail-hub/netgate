@@ -2,6 +2,14 @@
 
 A dated log of choices and why. Newest first within each date. Don't undo one without asking the owner.
 
+## 2027-01-01 (v1.1)
+- **NetGate runs on its own Proxmox LXC without Docker** (owner: "install directly on lxc, not on docker inside lxc"). Aim: any app container can be opened on the web, from the AdminOS client and inside AdminOS. Installed by `install.sh` on Ubuntu 24.04 into `/opt/netgate` (`app/` = the git checkout, `venv/`, `renderer-venv/`, `searxng-src/` + `searxng-venv/`, `ms-playwright/`, `backups/`), system user `netgate`, Postgres 16 and Redis from Ubuntu. Each container of `docker-compose.yml` became a systemd service (`netgate-web`, `-worker`, `-night`, `-scheduler`, `-backup`, `-renderer`, `-searxng`) grouped by `netgate.target`.
+- **One `netgate` command for both ways.** `/etc/netgate/native` switches it to the no-Docker way; Docker mode is unchanged. Service files are written again by every `netgate update` (`netgate setup`), so a new version can change how its parts run. Server commands without Docker run as root.
+- **Renderer and SearXNG listen on 127.0.0.1 only** without Docker (renderer `HOST` env, default `0.0.0.0` for Docker). Only port 8095 is open to the network.
+- **SearXNG from its GitHub source** (it has no Ubuntu package); `netgate update-search` updates it. It is not updated by `netgate update`, so a SearXNG change never breaks a NetGate update.
+- **Moving data = backup file, not copying the database folder:** Download on the old NetGate → **Upload a Backup** on the new one (checked: must start with `PGDMP`, saved as `netgate-uploaded-….dump`) → `netgate restore <file>` on the server (the safety copy and the word RESTORE as before). Upload only appears where the website may write to the backup folder (no Docker); restoring stays a server command.
+- The GitHub token is saved for the `netgate` user only (`/opt/netgate/.git-credentials`, mode 600); `.env` is mode 600.
+
 ## 2026-11-16 (after v1.0)
 - **Port 8095 by default** (owner): `docker-compose.yml` publishes `${NETGATE_PORT:-8095}`. A different port goes in `.env` as `NETGATE_PORT=…`, never in `docker-compose.yml`, because `netgate update` resets every tracked file (a local port change to 8095 was lost by the v1.0 update).
 

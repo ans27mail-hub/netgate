@@ -52,9 +52,20 @@
       </div>
     </section>
 
+    {% if can_upload %}
+    <form method="post" action="/settings/backups/upload" enctype="multipart/form-data" class="panel stack">
+      <h2>Upload a Backup</h2>
+      <p class="sub" style="margin:0">To move NetGate to this server: on the old NetGate, download a backup above, then upload it here. It is only saved in the list; nothing changes until you put it back on the server with <code>netgate restore</code>.</p>
+      <div class="row">
+        <label class="field" style="flex:1 1 320px">Backup file (.dump)<input type="file" name="file" accept=".dump" required></label>
+      </div>
+      <div><button type="submit" class="btn btn-primary">Upload</button></div>
+    </form>
+    {% endif %}
+
     <section class="panel stack">
       <h2>Where They Are and How to Restore</h2>
-      <p style="margin:0">Backups are saved in the folder set as <code>BACKUP_DIR</code> in the <code>.env</code> file of NetGate on the server (normally <code>~/apps/netgate/backups</code>). Put it on another disk or a shared folder — for example <code>BACKUP_DIR=/mnt/d/netgate-backups</code> — so a broken disk doesn't take the backups with it, then run <code>netgate update</code>.</p>
+      <p style="margin:0">Backups are saved in the folder set as <code>BACKUP_DIR</code> in the <code>.env</code> file of NetGate on the server (normally <code>~/apps/netgate/backups</code> with Docker, <code>/opt/netgate/backups</code> without). Put it on another disk or a shared folder — for example <code>BACKUP_DIR=/mnt/d/netgate-backups</code> — so a broken disk doesn't take the backups with it, then run <code>netgate update</code>.</p>
       <p style="margin:0">To put a backup back, on the server run <code>netgate restore</code> to list them, then <code>netgate restore &lt;file name&gt;</code>. It asks before replacing anything and first saves a safety copy of the data as it is now. Restoring is only possible on the server, never from this page.</p>
     </section>
   </div>

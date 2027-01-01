@@ -40,6 +40,19 @@ For developers and AI assistants: start with **[AGENTS.md](AGENTS.md)**, then `d
 - **Settings**: AI servers & models, night jobs, crawler, connections (eBay / Etsy keys), reject list, display.
 - Database changes are applied automatically at start-up and keep existing data.
 
+## Install on a Proxmox container, without Docker (v1.1)
+
+Ubuntu 24.04 LXC (2+ cores, 4 GB RAM, 20 GB disk). In its console, as root:
+
+```bash
+export GH_TOKEN=<read-only GitHub token>
+curl -fsSL -H "Authorization: token $GH_TOKEN" https://raw.githubusercontent.com/ans27mail-hub/netgate/main/install.sh | bash
+```
+
+Then open `http://<container IP>:8095`. Code and settings: `/opt/netgate/app` (`.env`), backups: `/opt/netgate/backups`. The same `netgate` commands work (as root), plus `netgate update-search`.
+
+**Moving from the Docker NetGate:** old → Settings → Backups → Back Up Now → Download · new → Upload a Backup · container → `netgate restore <file>` · old PC → `netgate stop`.
+
 ## Server commands (WSL)
 
 | Command | What it does |
@@ -49,6 +62,7 @@ For developers and AI assistants: start with **[AGENTS.md](AGENTS.md)**, then `d
 | `netgate rollback v0.1` | Go to a specific version |
 | `netgate versions` | List all versions (v0.1, v0.2, …) |
 | `netgate version` | Show the version running now |
+| `netgate backup` / `restore` | Back up now / list backups, `restore <file>` puts one back |
 | `netgate status` / `logs` / `restart` / `stop` / `start` | Day-to-day control |
 
 App folder: `~/apps/netgate` · UI: http://localhost:8095 (port: `NETGATE_PORT` in `.env`) · Settings: `~/apps/netgate/.env`

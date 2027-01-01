@@ -53,6 +53,48 @@ def folder_ok() -> bool:
     return os.path.isdir(BACKUP_DIR)
 
 
+def can_upload() -> bool:
+    """Uploading needs a backup folder NetGate may write to (without Docker, v1.1). With Docker the website sees
+    the folder read-only, so the Upload button is not shown there."""
+    return os.path.isdir(BACKUP_DIR) and os.access(BACKUP_DIR, os.W_OK)
+
+
+MAX_UPLOAD = 20 * 1024 ** 3  # 20 GB
+
+
+async def save_upload(upload) -> str:
+    """Saves an uploaded backup file (pg_dump custom format, starts with PGDMP) as netgate-uploaded-….dump.
+    Returns the new file name. Raises ValueError with a plain-English message."""
+    if not can_upload():
+        raise ValueError("The backup folder can't be written here.")
+    name = f"netgate-uploaded-{datetime.now().strftime('%Y%m%d-%H%M%S')}.dump"
+    part = os.path.join(BACKUP_DIR, name + ".part")
+    size = 0
+    first = b""
+    try:
+        with open(part, "wb") as out:
+            while True:
+                chunk = await upload.read(1024 * 1024)
+                if not chunk:
+                    break
+                if not first:
+                    first = chunk[:5]
+                    if first != b"PGDMP":
+                        raise ValueError("That is not a NetGate backup file (it should be a .dump file made by NetGate).")
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    raise ValueError("The file is too big.")
+                out.write(chunk)
+        if size == 0:
+            raise ValueError("The file is empty.")
+        os.replace(part, os.path.join(BACKUP_DIR, name))
+    except Exception:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+    return name
+
+
 def safe_path(name: str) -> str | None:
     if not (name.startswith("netgate-") and name.endswith(".dump")) or "/" in name or ".." in name:
         return None

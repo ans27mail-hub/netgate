@@ -79,8 +79,17 @@ Owner: “build v1.0 with everything, then we start testing and add modification
 - **Verify + Company page** (point 1): found / checked dates per value, how found, Verify (code first, then AI for that field) with Accept / Keep Old, night verify, short profile + products by the local AI, Product Categories list (MFI starting list).
 - **Testing Guide** (point 16): checklists per feature (`app/testguide/*.md`, test-enforced: every feature, every version adds steps), runs per version with Passed / Failed / Skipped, notes, screenshots, report; Quick Health Check (read-only); hidden Test Directory with Empty.
 
-## Next — testing v1.0 (owner, 20 Oct 2026)
-The owner tests v1.0 with the Testing Guide; fixes and changes from that testing go into **v1.1**.
+### v1.1 — install on its own container without Docker, Upload a Backup (1 Jan 2027)
+- `install.sh`: one command installs NetGate straight on a Proxmox LXC (Ubuntu 24.04), no Docker: Postgres 16, Redis, Python venvs, Playwright Chromium, SearXNG from source, system services grouped by `netgate.target`.
+- `netgate` command works both ways (Docker on the PC, services on the LXC); new `netgate update-search`.
+- Settings → Backups → **Upload a Backup** (no-Docker only) to move data from the PC: download → upload → `netgate restore`.
+- Renderer and SearXNG listen only inside the container.
+
+## Next — move to the LXC, then AdminOS (owner, 1 Jan 2027)
+1. The owner installs v1.1 on the new container (192.168.33.82), moves the data with a backup, and stops the Docker NetGate on the PC.
+2. Open NetGate from AdminOS as a web app (AdminOS Settings → Web apps, `http://192.168.33.82:8095`).
+3. Later (only on "build"): the AdminOS look for NetGate and connecting it into the main AdminOS — planned in the AdminOS project (editions).
+Testing v1.0 with the Testing Guide continues; fixes go into v1.2.
 
 ## Next update list (agreed 17–18 Oct 2026) — all built by v1.0
 **Split (owner, 18 Oct 2026):** v0.8 = points 2, 9, 6, 3 — **built 18 Oct 2026**. **Split again (owner, 20 Oct 2026): v0.9 = 10, 5, 7 + 11, 12, 13, 14; v1.0 = 4, 8, 1** (originally v0.9 = points 5, 7, 4, 8, 1 in that order (5 first: 4, 6 and 7 build on it). With 5, Edit and Run Again will also skip pages read in earlier tries.

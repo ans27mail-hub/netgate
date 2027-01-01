@@ -1,5 +1,12 @@
 # What's new
 
+## v1.1 — 1 Jan 2027 · Install on its own container without Docker, Upload a Backup
+
+- **NetGate can now run on its own Proxmox container (LXC) without Docker.** One command installs everything straight on Ubuntu 24.04: the website, the search workers, the night batch, the database, the job queue, the headless browser and the search engine, each as a normal system service that starts by itself. `netgate update`, `rollback`, `backup`, `restore`, `status`, `logs`, `restart`, `stop` and `start` work the same as before. The Docker way on the PC keeps working unchanged.
+- **Upload a Backup** (Settings → Backups, on a NetGate without Docker): choose a backup file downloaded from another NetGate. It goes into the list; nothing changes until you put it back with `netgate restore <file>` on the server. This is how you move your data from the PC to the new container.
+- **New server command** `netgate update-search` (without Docker): gets the newest version of the search engine.
+- The headless browser and the search engine only listen inside the container; only the website (port 8095) can be opened from other computers.
+
 ## v1.0 — 20 Oct 2026 · Keyword Library, Browser search, Company page, Testing Guide
 
 - **Keyword Library** (menu → **Keywords**): one shared list of search words in categories — Products, Buyer types, Countries and cities, Extra words and your own. Add many at once, rename, merge, switch off, see how often each was used and how many accepted companies it found, export and import CSV. Permission **Manage the keyword library**; everyone who may search can pick from it.

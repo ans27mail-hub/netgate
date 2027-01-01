@@ -17,10 +17,11 @@ NetGate is Motofast's own business-directory builder: it searches the web with a
 
 ## Current Status
 
-NetGate is at **v1.0** (released 20 Oct 2026). Next: the owner tests v1.0 with the Testing Guide; fixes and changes go into **v1.1**.
+NetGate is at **v1.1** (released 1 Jan 2027). It now runs on its own Proxmox container (LXC, 192.168.33.82) without Docker; the Docker way on the PC still works. Next: move the data to the container, then open it from AdminOS.
 
 | Version | Date | What it brought |
 | --- | --- | --- |
+| v1.1 | 1 Jan 2027 | Install on its own LXC without Docker (`install.sh`, system services, one `netgate` command for both ways, `netgate update-search`), Upload a Backup to move data, renderer and search engine only inside the container |
 | v1.0 | 20 Oct 2026 | Keyword Library + Search Builder + languages (local-AI translations saved), Browser search with Solve CAPTCHA Yourself, Company page (how and when each detail was found, Verify, profile and products, Product Categories), moving between directories with different fields (preview, Other Details, Same as), Testing Guide (checklists, runs, health check, Test Directory), Dashboard tiles full width, directory cards clickable anywhere |
 | v0.9 | 20 Oct 2026 | Stuck requests marked Interrupted + Force Stop, list of pages read (skip and reuse), stronger Enrich searching and Directory Settings → Enrich, Enrich Now ▾ with steps, a permission for every page + Cards Only role, colour sets and fonts like BrandPartners + My Look, pop-ups close on outside click |
 | v0.8 | 18 Oct 2026 | Delete only empty directories, contact cards fill the row, Edit and Run Again inside a request (tries, Go Deeper, Save as Keyword), Settings → Search Engines (on / off, working or blocking since when, links per engine, test, engine per link in Debug) |
@@ -90,6 +91,17 @@ Per person (People → a user → What This Person Sees):
 
 ## Server Setup and Commands
 
+### On its own container, without Docker (v1.1, the new way)
+Proxmox LXC with Ubuntu 24.04 (2+ cores, 4 GB RAM or more, 20 GB+ disk). In the container's console, as root:
+
+```bash
+export GH_TOKEN=<read-only GitHub token>
+curl -fsSL -H "Authorization: token $GH_TOKEN" https://raw.githubusercontent.com/ans27mail-hub/netgate/main/install.sh | bash
+```
+
+It opens at `http://<container IP>:8095`. Folders: `/opt/netgate/app` (the code and `.env`), `/opt/netgate/backups`. Services: `netgate-web`, `-worker`, `-night`, `-scheduler`, `-backup`, `-renderer`, `-searxng` (all together: `netgate.target`). Server commands run as root. **Moving from the PC:** old NetGate → Settings → Backups → Back Up Now → Download; new NetGate → **Upload a Backup**; container console → `netgate restore <file>`; PC → `netgate stop`.
+
+### With Docker in WSL (the old way, still works)
 NetGate lives in `~/apps/netgate` in WSL and opens at http://localhost:8095 (to use another port, put `NETGATE_PORT=…` in `.env`). Its settings file is `~/apps/netgate/.env`.
 
 Fresh install on a new machine:
@@ -113,14 +125,15 @@ On the iMac, Ollama must accept network requests: `launchctl setenv OLLAMA_HOST 
 | `netgate restore` | Lists backups; `netgate restore <file>` puts one back after a safety copy (server only) |
 | `netgate status` / `logs` | Shows the containers / follows the app's log |
 | `netgate restart` / `stop` / `start` | Restarts, stops or starts NetGate |
+| `netgate update-search` | (without Docker) Gets the newest search engine (SearXNG) |
 
 Important `.env` lines: `POSTGRES_PASSWORD`, `DATABASE_URL`, `OLLAMA_URL` (the iMac's address, e.g. http://192.168.33.17:11434), `MODEL=qwen3:8b`, `MAX_PAGES`, `ENRICH_PAGES`, and optional `BACKUP_DIR` (best on another disk, e.g. `/mnt/d/netgate-backups`).
 
 Containers: `web` (pages), `worker` and `night-worker` (searches), `scheduler` (night runs and clean-up), `db` (Postgres), `redis` (job queue), `renderer` (Chromium for JavaScript pages), `searxng` (search engine), `backup` (nightly backups). If the repository is private, the PC needs a read-only GitHub token saved once with `git config credential.helper store`.
 
-## Next: Testing v1.0 → v1.1
+## Next: Move to the Container, then AdminOS
 
-v1.0 built every agreed point (1, 4, 8, 15, 16, 17 and 18 — clickable directory cards). The owner now tests it with **Testing Guide → Start Test Run → Only what is new in v1.0**, marks steps Passed / Failed with notes, and sends the **Report**. Fixes and changes from that testing go into **v1.1**. Details: `docs/ROADMAP.md`.
+Install v1.1 on the container (192.168.33.82), move the data with a backup, stop the Docker NetGate on the PC, then open NetGate from AdminOS as a web app. The AdminOS look and connecting NetGate into the main AdminOS come later, only when the owner says “build”. Testing v1.0 with the Testing Guide continues; fixes go into v1.2. Details: `docs/ROADMAP.md`.
 
 ## Longer-Term Plan
 

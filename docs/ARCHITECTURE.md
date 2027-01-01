@@ -73,8 +73,11 @@ Login: the session stores a short tag of the password hash; when the password ch
 
 `can(user, perm, group_id)`: admins can do everything; otherwise the perm must be in the user's set (role + extras − removals). Directory permissions (`DIR_PERMS`) also need access to that directory (all, or the ticked ones).
 
+## Without Docker (v1.1)
+`install.sh` (root, Ubuntu 24.04 LXC) installs into `/opt/netgate` for the system user `netgate`: `app/` (git checkout, `.env` mode 600), `venv/` (requirements), `renderer-venv/` + `ms-playwright/` (Playwright 1.48 Chromium), `searxng-src/` + `searxng-venv/`, `backups/`, `bin/backup-service.sh` (sets PG* for `backup/run.sh`). Postgres 16 and Redis are Ubuntu's, on 127.0.0.1. `/etc/netgate/native` tells the `netgate` script to use systemd: `netgate setup` (run by install and every update) writes `/etc/systemd/system/netgate-{web,worker,night,scheduler,backup,renderer,searxng}.service` + `netgate.target` from the same commands as `docker-compose.yml`. Renderer (`HOST=127.0.0.1`, port 3000) and SearXNG (127.0.0.1:8888) are local only. Backup upload: `POST /settings/backups/upload` (`app/backups.py: save_upload`, PGDMP check, only when `BACKUP_DIR` is writable).
+
 ## Updates
-`netgate update` (bash script `netgate`): `git fetch`, `git reset --hard origin/main`, `docker compose up -d --build`. `releases.txt` lists versions for `netgate versions` / `rollback`. When the repository is private, the PC needs a read-only GitHub token saved once with `git config credential.helper store` and a `git fetch` (username + token as password).
+`netgate update` (bash script `netgate`): `git fetch`, `git reset --hard origin/main`, then `docker compose up -d --build` (Docker) or `netgate setup` + `systemctl restart` (without Docker, git runs as the `netgate` user). `releases.txt` lists versions for `netgate versions` / `rollback`. When the repository is private, the PC needs a read-only GitHub token saved once with `git config credential.helper store` and a `git fetch` (username + token as password).
 
 ## Testing
 There is no pip access in the AI's build environment, so libraries were cloned from GitHub; the tests run against a real local Postgres, a fake website (`tests/fakeweb.py`), a fake eBay API (`tests/fake_ebay.py`) and the real renderer. The search engine and the AI are simulated inside the test. See `tests/README.md`.

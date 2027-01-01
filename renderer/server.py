@@ -24,6 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 PORT = int(os.environ.get("PORT", 3000))
+# Docker: listen on every address inside the container. Without Docker (v1.1) the service sets HOST=127.0.0.1,
+# so only NetGate on the same machine can use the browser.
+HOST = os.environ.get("HOST", "0.0.0.0")
 TIMEOUT_MS = int(os.environ.get("RENDER_TIMEOUT_MS", 25000))
 MAX_BYTES = 3_000_000
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -222,5 +225,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     run(_browser)
-    print(f"renderer listening on :{PORT}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    print(f"renderer listening on {HOST}:{PORT}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

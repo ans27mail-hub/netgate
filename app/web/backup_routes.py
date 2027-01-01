@@ -1,7 +1,9 @@
-"""Settings → Backups: automatic nightly backups, Back Up Now, download. Restoring is a server command."""
+"""Settings → Backups: automatic nightly backups, Back Up Now, download, upload (v1.1, to move NetGate to another
+server). Restoring is a server command."""
 import re
 
 from fastapi import APIRouter, Request
+from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 
 from .. import backups as B
@@ -17,7 +19,7 @@ def backups_page(request: Request):
         user = current_user(s, request)
         require(user, "backups")
         return render(request, s, user, "backups.html", active_nav="backups", help="backups", all=all_groups(s),
-                      cfg=B.settings(s), st=B.status(s), files=B.files(), folder_ok=B.folder_ok(),
+                      cfg=B.settings(s), st=B.status(s), files=B.files(), folder_ok=B.folder_ok(), can_upload=B.can_upload(),
                       pending=B.pending(s), warning=B.warning(s), last_ok=B.last_ok(s), size_text=B.size_text)
 
 
@@ -54,3 +56,23 @@ def backup_download(request: Request, name: str):
     if not path:
         return go("/settings/backups")
     return FileResponse(path, filename=name, media_type="application/octet-stream")
+
+
+@router.post("/settings/backups/upload")
+async def backup_upload(request: Request):
+    """Upload a backup file (for example from the old NetGate), to put back with `netgate restore` on the server."""
+    with SessionLocal() as s:
+        user = current_user(s, request)
+        require(user, "backups")
+    form = await request.form()
+    upload = form.get("file")
+    if not isinstance(upload, UploadFile) or not upload.filename:
+        flash(request, "Choose a backup file first.")
+        return go("/settings/backups")
+    try:
+        name = await B.save_upload(upload)
+    except ValueError as err:
+        flash(request, str(err))
+        return go("/settings/backups")
+    flash(request, f"Uploaded as {name}. To put it back, on the server run: netgate restore {name}")
+    return go("/settings/backups")

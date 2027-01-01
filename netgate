@@ -8,10 +8,42 @@
 #   backup             make a database backup now (also made every night, see Settings -> Backups)
 #   restore            list backups;  restore <file>  puts a backup back (replaces all data, asks first)
 #   status | logs | restart | stop | start
+#   update-search      (without Docker) get the newest SearXNG search engine
+#
+# Two ways NetGate can be installed, and this command handles both:
+#   Docker (the PC in WSL):          ~/apps/netgate, 'docker compose'
+#   Without Docker (Proxmox LXC):    /opt/netgate, system services - installed by install.sh (v1.1)
 set -e
-APP_DIR="${NETGATE_DIR:-$HOME/apps/netgate}"
+
+if [ -e /etc/netgate/native ]; then
+  NATIVE=1
+  BASE=/opt/netgate
+  APP_DIR="${NETGATE_DIR:-$BASE/app}"
+else
+  NATIVE=0
+  APP_DIR="${NETGATE_DIR:-$HOME/apps/netgate}"
+fi
 BRANCH=main
 cd "$APP_DIR"
+
+# ---------------------------------------------------------------- helpers for both ways
+as_ng() {   # run as the netgate user (without Docker) or as yourself (Docker)
+  if [ "$NATIVE" = "1" ]; then runuser -u netgate -- env HOME="$BASE" "$@"; else "$@"; fi
+}
+
+git_() { as_ng git -C "$APP_DIR" "$@"; }
+
+need_root() {
+  if [ "$NATIVE" = "1" ] && [ "$(id -u)" != "0" ]; then
+    echo "Run this as root (or with sudo): netgate $1"
+    exit 1
+  fi
+}
+
+env_value() {   # env_value <NAME> [default]
+  v=$(grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2-)
+  echo "${v:-$2}"
+}
 
 ensure_secret() {
   # SearXNG needs a secret key; create one in .env the first time
@@ -22,13 +54,13 @@ ensure_secret() {
 
 backup_dir() {
   # the folder from BACKUP_DIR in .env (e.g. /mnt/d/netgate-backups), else ./backups
-  d=$(grep -E '^BACKUP_DIR=' .env 2>/dev/null | tail -1 | cut -d= -f2-)
+  d=$(env_value BACKUP_DIR)
   echo "${d:-$APP_DIR/backups}"
 }
 
 releases() {
   # version list from the latest releases.txt on GitHub (works even after a rollback)
-  git show "origin/$BRANCH:releases.txt" 2>/dev/null | grep -E '^v[0-9]' || true
+  git_ show "origin/$BRANCH:releases.txt" 2>/dev/null | grep -E '^v[0-9]' || true
 }
 
 commit_of() {
@@ -38,27 +70,125 @@ commit_of() {
 current_version() {
   # newest release that the running code contains
   while read -r ver commit _; do
-    if git merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then echo "$ver"; return; fi
+    if git_ merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then echo "$ver"; return; fi
   done < <(releases)
-  git rev-parse --short HEAD
+  git_ rev-parse --short HEAD
 }
 
+address() {
+  port=$(env_value NETGATE_PORT 8095)
+  if [ "$NATIVE" = "1" ]; then
+    ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+    echo "http://${ip:-localhost}:$port"
+  else
+    echo "http://localhost:$port"
+  fi
+}
+
+# ---------------------------------------------------------------- without Docker: system services
+SERVICES="netgate-web netgate-worker netgate-night netgate-scheduler netgate-backup netgate-renderer netgate-searxng"
+APP_SERVICES="netgate-web netgate-worker netgate-night netgate-scheduler netgate-backup"
+
+write_unit() {   # write_unit <name> <description> <ExecStart> [extra [Service] lines...]
+  name=$1; desc=$2; exec_start=$3; shift 3
+  {
+    echo "[Unit]"
+    echo "Description=NetGate - $desc"
+    echo "After=network-online.target postgresql.service redis-server.service"
+    echo "Wants=network-online.target"
+    echo "PartOf=netgate.target"
+    echo ""
+    echo "[Service]"
+    echo "User=netgate"
+    echo "Group=netgate"
+    echo "WorkingDirectory=$APP_DIR"
+    echo "EnvironmentFile=$APP_DIR/.env"
+    echo "Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1"
+    echo "ExecStart=$exec_start"
+    for line in "$@"; do echo "$line"; done
+    echo "Restart=always"
+    echo "RestartSec=3"
+    echo "NoNewPrivileges=true"
+    echo ""
+    echo "[Install]"
+    echo "WantedBy=netgate.target"
+  } > "/etc/systemd/system/$name.service"
+}
+
+native_setup() {
+  # Written again on every update, so a new version can change how its parts run.
+  ensure_secret
+  chown netgate:netgate .env && chmod 600 .env
+  install -d -o netgate -g netgate -m 750 "$(backup_dir)"
+  echo "Python libraries ..."
+  as_ng "$BASE/venv/bin/pip" install -q -r "$APP_DIR/requirements.txt"
+
+  # The backup loop needs the database password as PGPASSWORD.
+  cat > "$BASE/bin/backup-service.sh" <<'EOF'
+#!/bin/sh
+export PGHOST=127.0.0.1 PGUSER=netgate PGDATABASE=netgate PGPASSWORD="$POSTGRES_PASSWORD"
+exec /bin/sh /opt/netgate/app/backup/run.sh
+EOF
+  chmod 755 "$BASE/bin/backup-service.sh"
+
+  write_unit netgate-web "website" "$BASE/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port \${NETGATE_PORT}"
+  write_unit netgate-worker "daytime jobs" "$BASE/venv/bin/python -m app.worker netgate"
+  write_unit netgate-night "night batch" "$BASE/venv/bin/python -m app.worker netgate-night"
+  write_unit netgate-scheduler "starts the night batch" "$BASE/venv/bin/python -m app.scheduler"
+  write_unit netgate-backup "nightly database backups" "$BASE/bin/backup-service.sh"
+  write_unit netgate-renderer "headless Chromium" "$BASE/renderer-venv/bin/python $APP_DIR/renderer/server.py" \
+    "Environment=HOST=127.0.0.1 PORT=3000 PLAYWRIGHT_BROWSERS_PATH=$BASE/ms-playwright" "MemoryMax=1500M"
+  write_unit netgate-searxng "search engine" "$BASE/searxng-venv/bin/python -m searx.webapp" \
+    "WorkingDirectory=$BASE/searxng-src" \
+    "Environment=SEARXNG_SETTINGS_PATH=$APP_DIR/searxng/settings.yml SEARXNG_BIND_ADDRESS=127.0.0.1 SEARXNG_PORT=8888"
+
+  cat > /etc/systemd/system/netgate.target <<EOF
+[Unit]
+Description=NetGate (all parts)
+Wants=$(for s in $SERVICES; do printf '%s.service ' "$s"; done)
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable -q netgate.target $SERVICES
+}
+
+native_deploy() {
+  native_setup
+  systemctl restart $SERVICES
+  printf 'Starting '
+  for _ in $(seq 1 30); do
+    if curl -fs -o /dev/null "http://127.0.0.1:$(env_value NETGATE_PORT 8095)/login"; then break; fi
+    printf '.'; sleep 1
+  done
+  echo ""
+  echo "NetGate now on version $(current_version) - $(address)"
+}
+
+pg_() {   # pg_ <pg_dump|pg_restore> args...  (the database, with the password from .env)
+  PGPASSWORD="$(env_value POSTGRES_PASSWORD)" "$@" -h 127.0.0.1 -U netgate
+}
+
+# ---------------------------------------------------------------- commands
 deploy() {
+  if [ "$NATIVE" = "1" ]; then native_deploy; return; fi
   ensure_secret
   docker compose up -d --build --remove-orphans
   docker image prune -f >/dev/null
-  port=$(grep -E '^NETGATE_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2-)
-  echo "NetGate now on version $(current_version) - http://localhost:${port:-8095}"
+  echo "NetGate now on version $(current_version) - $(address)"
 }
 
 case "$1" in
   update)
-    git fetch -q origin
-    git checkout -q "$BRANCH"
-    git reset -q --hard "origin/$BRANCH"
+    need_root update
+    git_ fetch -q origin
+    git_ checkout -q "$BRANCH"
+    git_ reset -q --hard "origin/$BRANCH"
     deploy ;;
   rollback)
-    git fetch -q origin
+    need_root rollback
+    git_ fetch -q origin
     if [ -n "$2" ]; then
       target="$2"
     else
@@ -69,20 +199,26 @@ case "$1" in
     fi
     commit=$(commit_of "$target")
     [ -z "$commit" ] && { echo "Unknown version: $target  (see: netgate versions)"; exit 1; }
-    git checkout -q --detach "$commit"
+    git_ checkout -q --detach "$commit"
     echo "Rolled back to $target. Run 'netgate update' to return to the latest version."
     deploy ;;
   versions)
-    git fetch -q origin
+    git_ fetch -q origin
     echo "Running now: $(current_version)"
     echo ""
     releases | awk '{ v=$1; d=$3; $1=$2=$3=""; sub(/^ +/, ""); printf "%-6s  %s  %s\n", v, d, $0 }' ;;
   version) current_version ;;
   backup)
+    need_root backup
     dir=$(backup_dir); mkdir -p "$dir"
     f="$dir/netgate-$(date +%Y%m%d-%H%M).dump"
-    docker compose exec -T db pg_dump -U netgate -Fc netgate > "$f" && echo "Backup saved: $f" ;;
+    if [ "$NATIVE" = "1" ]; then
+      pg_ pg_dump -Fc netgate > "$f" && chown netgate:netgate "$f" && echo "Backup saved: $f"
+    else
+      docker compose exec -T db pg_dump -U netgate -Fc netgate > "$f" && echo "Backup saved: $f"
+    fi ;;
   restore)
+    need_root restore
     dir=$(backup_dir)
     if [ -z "$2" ]; then
       echo "Backups in $dir (newest first):"
@@ -99,16 +235,53 @@ case "$1" in
     read -r -p "Type RESTORE to continue: " answer
     [ "$answer" = "RESTORE" ] || { echo "Cancelled."; exit 1; }
     safety="$dir/netgate-before-restore-$(date +%Y%m%d-%H%M%S).dump"
-    docker compose exec -T db pg_dump -U netgate -Fc netgate > "$safety" && echo "Safety copy: $safety"
-    docker compose stop web worker night-worker scheduler backup
-    docker compose exec -T db pg_restore -U netgate -d netgate --clean --if-exists --no-owner < "$f" \
-      || echo "pg_restore reported warnings (usually harmless). Check NetGate after it starts."
-    docker compose start web worker night-worker scheduler backup
+    if [ "$NATIVE" = "1" ]; then
+      pg_ pg_dump -Fc netgate > "$safety" && chown netgate:netgate "$safety" && echo "Safety copy: $safety"
+      systemctl stop $APP_SERVICES
+      pg_ pg_restore -d netgate --clean --if-exists --no-owner < "$f" \
+        || echo "pg_restore reported warnings (usually harmless). Check NetGate after it starts."
+      systemctl start $APP_SERVICES
+    else
+      docker compose exec -T db pg_dump -U netgate -Fc netgate > "$safety" && echo "Safety copy: $safety"
+      docker compose stop web worker night-worker scheduler backup
+      docker compose exec -T db pg_restore -U netgate -d netgate --clean --if-exists --no-owner < "$f" \
+        || echo "pg_restore reported warnings (usually harmless). Check NetGate after it starts."
+      docker compose start web worker night-worker scheduler backup
+    fi
     echo "Restored $f." ;;
-  status)  docker compose ps ;;
-  logs)    docker compose logs -f --tail=100 web worker ;;
-  restart) docker compose restart ;;
-  stop)    docker compose down ;;
-  start)   docker compose up -d ;;
-  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+  setup)
+    # internal: install.sh and 'update' use it (without Docker)
+    [ "$NATIVE" = "1" ] || { echo "Only used without Docker."; exit 1; }
+    need_root setup
+    native_setup ;;
+  update-search)
+    [ "$NATIVE" = "1" ] || { echo "With Docker, SearXNG updates with its image."; exit 1; }
+    need_root update-search
+    as_ng git -C "$BASE/searxng-src" pull -q --ff-only
+    (cd "$BASE/searxng-src" && as_ng "$BASE/searxng-venv/bin/pip" install -q --use-pep517 --no-build-isolation -e .)
+    systemctl restart netgate-searxng
+    echo "SearXNG updated." ;;
+  status)
+    if [ "$NATIVE" = "1" ]; then
+      for s in $SERVICES postgresql redis-server; do
+        printf '%-20s %s\n' "$s" "$(systemctl is-active "$s" 2>/dev/null || true)"
+      done
+      echo ""
+      echo "NetGate $(current_version) - $(address)"
+    else
+      docker compose ps
+    fi ;;
+  logs)
+    if [ "$NATIVE" = "1" ]; then journalctl -f -n 100 -u netgate-web -u netgate-worker -u netgate-night
+    else docker compose logs -f --tail=100 web worker; fi ;;
+  restart)
+    need_root restart
+    if [ "$NATIVE" = "1" ]; then systemctl restart $SERVICES; echo "NetGate restarted - $(address)"; else docker compose restart; fi ;;
+  stop)
+    need_root stop
+    if [ "$NATIVE" = "1" ]; then systemctl stop $SERVICES; else docker compose down; fi ;;
+  start)
+    need_root start
+    if [ "$NATIVE" = "1" ]; then systemctl start $SERVICES; echo "NetGate started - $(address)"; else docker compose up -d; fi ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
