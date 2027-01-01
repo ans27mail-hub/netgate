@@ -1,5 +1,9 @@
 # What's new
 
+## v1.2.1 — 1 Jan 2027 · Searches start on the container
+
+- **Fix:** without Docker the search workers couldn't start (they looked for `rq` on the system path instead of next to NetGate's Python), so searches waited forever. NetGate now moves into AdminOS (v1.3 there); this container only gets fixes until then.
+
 ## v1.2 — 1 Jan 2027 · The AdminOS look
 
 - **NetGate can look like an AdminOS desktop** (Settings → Themes → **AdminOS Look**): a top bar with the clock, the running AI jobs and your name; each page in a window with its title, search and the main buttons; and a **dock** at the bottom instead of the left menu. Colours, font and shapes come from the AdminOS server (Glass or GNOME, light or dark, a colour), so a change to the AdminOS themes reaches NetGate by itself within a few minutes.

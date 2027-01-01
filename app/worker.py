@@ -24,7 +24,11 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"worker start-up: {type(e).__name__}: {e}", flush=True)
             time.sleep(5)
-    os.execvp("rq", ["rq", "worker", queue, "--url", url])
+    # The rq program next to this Python (a venv without Docker has it there, not on the system PATH; v1.3 fix)
+    rq = os.path.join(os.path.dirname(sys.executable), "rq")
+    if not os.path.exists(rq):
+        rq = "rq"
+    os.execvp(rq, [rq, "worker", queue, "--url", url])
 
 
 if __name__ == "__main__":

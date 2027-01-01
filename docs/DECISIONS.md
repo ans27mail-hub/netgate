@@ -2,6 +2,9 @@
 
 A dated log of choices and why. Newest first within each date. Don't undo one without asking the owner.
 
+## 2027-01-01 (v1.2.1)
+- This repository is frozen except fixes: NetGate continues in the AdminOS repository (`Services/netgate-engine`, v1.3). Worker: `rq` is started from the folder of NetGate's Python.
+
 ## 2027-01-01 (v1.2)
 - **The AdminOS look is a theme kit from the AdminOS server, not a copy in NetGate** (owner: one AdminOS theme for all apps; updating it updates them all). AdminOS 0.15.2 serves `/theme/list.json`, `/theme/kit.css?theme=&mode=&accent=` and the Inter font without sign-in (colours and shapes only). NetGate stores every kit it used in `app_settings` (`adminos_look.kits`, fonts in `adminos_look.font.*`) and serves them itself at `/aos/kit.css` and `/aos/fonts/…`; a kit older than 5 minutes is fetched again in the background; after a failure it waits a minute. No saved kit and no AdminOS → NetGate's own look.
 - **"Like an AdminOS desktop"** (owner's choice over "NetGate layout in AdminOS colours"): top bar, one window, dock, even on the plain web. The left menu becomes the dock (same permissions); Saved Views move to a top-bar menu; the user menu has Light or Dark, Change My Password, Log Out.
