@@ -70,8 +70,19 @@ if runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='netga
 else
   runuser -u postgres -- psql -q -c "CREATE ROLE netgate WITH LOGIN PASSWORD '$DBPASS'"
 fi
-runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='netgate'" | grep -q 1 \
-  || runuser -u postgres -- createdb -O netgate netgate
+# Always UTF-8: a container without a language setting would otherwise get SQL_ASCII, which NetGate can't read.
+ENC=$(runuser -u postgres -- psql -tAc "SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname='netgate'")
+if [ -n "$ENC" ] && [ "$ENC" != "UTF8" ]; then
+  TABLES=$(runuser -u postgres -- psql -d netgate -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
+  if [ "$TABLES" = "0" ]; then
+    echo "   The empty database is $ENC - making it again as UTF-8."
+    runuser -u postgres -- dropdb netgate
+    ENC=""
+  else
+    die "the netgate database is $ENC and has data. Back it up and ask for help before going on."
+  fi
+fi
+[ -n "$ENC" ] || runuser -u postgres -- createdb -O netgate -E UTF8 -T template0 --locale=C.UTF-8 netgate
 
 say "5/8 Settings (.env)"
 if [ ! -f "$APP/.env" ]; then
