@@ -53,10 +53,18 @@ printf 'https://x-access-token:%s@github.com\n' "$TOKEN" > "$BASE/.git-credentia
 chown netgate:netgate "$BASE/.git-credentials"
 umask 022
 as_ng git config --global credential.helper "store --file=$BASE/.git-credentials"
-[ -d "$APP/.git" ] || as_ng git clone -q "$REPO" "$APP"
+if [ -d "$APP/.git" ]; then
+  # running the installer again: get the newest code (settings in .env are kept)
+  as_ng git -C "$APP" fetch -q origin && as_ng git -C "$APP" reset -q --hard origin/main
+else
+  as_ng git clone -q "$REPO" "$APP"
+fi
 
 say "4/8 Database"
-DBPASS=$(openssl rand -hex 24)
+# Keep the password of an earlier run (the settings file already has it), else make a new one
+DBPASS=""
+[ -f "$APP/.env" ] && DBPASS=$(grep -E '^POSTGRES_PASSWORD=' "$APP/.env" | tail -1 | cut -d= -f2-)
+[ -n "$DBPASS" ] || DBPASS=$(openssl rand -hex 24)
 if runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='netgate'" | grep -q 1; then
   runuser -u postgres -- psql -q -c "ALTER ROLE netgate WITH LOGIN PASSWORD '$DBPASS'"
 else
@@ -113,7 +121,8 @@ as_ng env PLAYWRIGHT_BROWSERS_PATH="$BASE/ms-playwright" "$BASE/renderer-venv/bi
 
 [ -d "$BASE/searxng-src/.git" ] || as_ng git clone -q --depth 1 https://github.com/searxng/searxng "$BASE/searxng-src"
 [ -x "$BASE/searxng-venv/bin/python" ] || as_ng python3 -m venv "$BASE/searxng-venv"
-as_ng "$BASE/searxng-venv/bin/pip" install -q -U pip setuptools wheel pyyaml msgspec
+as_ng "$BASE/searxng-venv/bin/pip" install -q -U pip setuptools wheel pyyaml msgspec typing_extensions pybind11
+as_ng "$BASE/searxng-venv/bin/pip" install -q -r "$BASE/searxng-src/requirements.txt"
 (cd "$BASE/searxng-src" && as_ng "$BASE/searxng-venv/bin/pip" install -q --use-pep517 --no-build-isolation -e .)
 
 say "8/8 Services and the netgate command"

@@ -258,6 +258,8 @@ case "$1" in
     [ "$NATIVE" = "1" ] || { echo "With Docker, SearXNG updates with its image."; exit 1; }
     need_root update-search
     as_ng git -C "$BASE/searxng-src" pull -q --ff-only
+    as_ng "$BASE/searxng-venv/bin/pip" install -q -U pip setuptools wheel pyyaml msgspec typing_extensions pybind11
+    as_ng "$BASE/searxng-venv/bin/pip" install -q -r "$BASE/searxng-src/requirements.txt"
     (cd "$BASE/searxng-src" && as_ng "$BASE/searxng-venv/bin/pip" install -q --use-pep517 --no-build-isolation -e .)
     systemctl restart netgate-searxng
     echo "SearXNG updated." ;;
