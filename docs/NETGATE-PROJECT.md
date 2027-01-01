@@ -17,10 +17,11 @@ NetGate is Motofast's own business-directory builder: it searches the web with a
 
 ## Current Status
 
-NetGate is at **v1.1** (released 1 Jan 2027). It now runs on its own Proxmox container (LXC, 192.168.33.82) without Docker; the Docker way on the PC still works. Next: move the data to the container, then open it from AdminOS.
+NetGate is at **v1.2** (released 1 Jan 2027). It runs on its own Proxmox container (LXC, 192.168.33.82) without Docker, and can look like an AdminOS desktop (Settings → Themes → AdminOS Look), taking its theme from the AdminOS server. Next (only on “build”): Sign in with AdminOS, then NetGate tools inside AdminOS.
 
 | Version | Date | What it brought |
 | --- | --- | --- |
+| v1.2 | 1 Jan 2027 | The AdminOS look: top bar, window and dock from the AdminOS server's theme kit, light or dark per person, follows each person's AdminOS theme inside AdminOS, saved copy when AdminOS is off |
 | v1.1 | 1 Jan 2027 | Install on its own LXC without Docker (`install.sh`, system services, one `netgate` command for both ways, `netgate update-search`), Upload a Backup to move data, renderer and search engine only inside the container |
 | v1.0 | 20 Oct 2026 | Keyword Library + Search Builder + languages (local-AI translations saved), Browser search with Solve CAPTCHA Yourself, Company page (how and when each detail was found, Verify, profile and products, Product Categories), moving between directories with different fields (preview, Other Details, Same as), Testing Guide (checklists, runs, health check, Test Directory), Dashboard tiles full width, directory cards clickable anywhere |
 | v0.9 | 20 Oct 2026 | Stuck requests marked Interrupted + Force Stop, list of pages read (skip and reuse), stronger Enrich searching and Directory Settings → Enrich, Enrich Now ▾ with steps, a permission for every page + Cards Only role, colour sets and fonts like BrandPartners + My Look, pop-ups close on outside click |
@@ -131,9 +132,9 @@ Important `.env` lines: `POSTGRES_PASSWORD`, `DATABASE_URL`, `OLLAMA_URL` (the i
 
 Containers: `web` (pages), `worker` and `night-worker` (searches), `scheduler` (night runs and clean-up), `db` (Postgres), `redis` (job queue), `renderer` (Chromium for JavaScript pages), `searxng` (search engine), `backup` (nightly backups). If the repository is private, the PC needs a read-only GitHub token saved once with `git config credential.helper store`.
 
-## Next: Move to the Container, then AdminOS
+## Next: Sign in with AdminOS, then NetGate Tools in AdminOS
 
-Install v1.1 on the container (192.168.33.82), move the data with a backup, stop the Docker NetGate on the PC, then open NetGate from AdminOS as a web app. The AdminOS look and connecting NetGate into the main AdminOS come later, only when the owner says “build”. Testing v1.0 with the Testing Guide continues; fixes go into v1.2. Details: `docs/ROADMAP.md`.
+Done: NetGate on its own container (v1.1), opened from AdminOS as a web app, with the AdminOS look (v1.2). Next, each only when the owner says “build”: **Sign in with AdminOS** (one account; NetGate's own admin login stays), then **NetGate tools inside AdminOS** (search contacts from Tool Studio or an assistant). Testing v1.0 with the Testing Guide continues; fixes go into v1.2. Details: `docs/ROADMAP.md`.
 
 ## Longer-Term Plan
 

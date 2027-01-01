@@ -85,10 +85,14 @@ Owner: “build v1.0 with everything, then we start testing and add modification
 - Settings → Backups → **Upload a Backup** (no-Docker only) to move data from the PC: download → upload → `netgate restore`.
 - Renderer and SearXNG listen only inside the container.
 
+### v1.2 — the AdminOS look (1 Jan 2027)
+- Settings → Themes → AdminOS Look: NetGate as an AdminOS desktop (top bar, window, dock) from the AdminOS server's theme kit (AdminOS 0.15.2); light or dark per person; saved copy when AdminOS is off.
+- Inside AdminOS it follows each person's AdminOS theme (web app setting *Share each person's AdminOS look*).
+
 ## Next — move to the LXC, then AdminOS (owner, 1 Jan 2027)
 1. The owner installs v1.1 on the new container (192.168.33.82), moves the data with a backup, and stops the Docker NetGate on the PC.
-2. Open NetGate from AdminOS as a web app (AdminOS Settings → Web apps, `http://192.168.33.82:8095`).
-3. Later (only on "build"): the AdminOS look for NetGate and connecting it into the main AdminOS — planned in the AdminOS project (editions).
+2. ~~Open NetGate from AdminOS as a web app~~ (done) · ~~the AdminOS look~~ (v1.2).
+3. Next steps agreed on 1 Jan 2027, each only on "build": **B** "Sign in with AdminOS" (one account; NetGate's own admin login stays), **C** NetGate tools inside AdminOS (search NetGate contacts from Tool Studio or an assistant).
 Testing v1.0 with the Testing Guide continues; fixes go into v1.2.
 
 ## Next update list (agreed 17–18 Oct 2026) — all built by v1.0

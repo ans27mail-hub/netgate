@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
 
+from .. import adminos_look as AOS
 from .. import tags as TG
 from .. import themes as TH
 from ..auth import can
@@ -182,7 +183,18 @@ def themes_page(request: Request, edit: str = ""):
         cur = TH.get(saved, edit, fonts) if edit else None
         if cur and cur["id"] != edit:
             cur = None
+        aos_cfg = AOS.settings(s)
+    # v1.2: the AdminOS look - ask the AdminOS server which themes it has (a few seconds at most)
+    aos_info, aos_error = None, ""
+    if aos_cfg["on"] or request.query_params.get("aos") == "check":
+        try:
+            aos_info = AOS.themes(aos_cfg["url"])
+        except ValueError as err:
+            aos_error = str(err)
+    with SessionLocal() as s:
+        user = current_user(s, request)
         return render(request, s, user, "themes.html", active_nav="themes", help="themes", themes=themes,
+                      aos_cfg=aos_cfg, aos_info=aos_info, aos_error=aos_error,
                       cfg=theme_settings(s), cur=cur, COLOURS=TH.COLOURS, FONTS=TH.FONTS, CORNERS=TH.CORNERS,
                       font_names=list(TH.FONTS) + [f for f in fonts if f not in TH.FONTS], uploaded=fonts,
                       PRESETS=TH.PRESETS,

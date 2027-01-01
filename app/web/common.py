@@ -13,10 +13,10 @@ from .. import themes as TH
 from ..auth import (DIR_PERMS, PERM_GROUPS, PERM_KEYS, PERMS, can, can_any, own_contacts_only, sees_all_groups,
                     sees_methods)
 from ..contacts import METHOD_LABELS, REJECT_REASONS, completeness_of, empty
-from ..db import FIELD_TYPES, Group, InboxItem, Job, Membership, NightRun, Record, User, get_setting
+from ..db import FIELD_TYPES, Group, InboxItem, Job, Membership, NightRun, Record, User, get_setting, log
 from ..methods import ENRICH_STEPS, FIELD_SOURCES, METHODS, SOURCE_LABELS
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 BASE = os.path.dirname(os.path.dirname(__file__))
 SECRET = os.environ.get("APP_SECRET_KEY") or hashlib.sha256(os.environ["DATABASE_URL"].encode()).hexdigest()
 templates = Jinja2Templates(directory=os.path.join(BASE, "templates"))
@@ -107,7 +107,18 @@ templates.env.globals.update(
     FIELD_TYPES=FIELD_TYPES, VERSION=VERSION, sees_methods=sees_methods, own_only=own_contacts_only, SPECIAL_COLS=SPECIAL_COLS, JOB_TYPES=ai.JOB_TYPES,
     METHOD_LABELS=METHOD_LABELS, METHODS=METHODS, FIELD_SOURCES=FIELD_SOURCES, SOURCE_LABELS=SOURCE_LABELS,
     REJECT_REASONS=REJECT_REASONS, ENRICH_STEPS=ENRICH_STEPS, KIND_LABELS=control.KIND_LABELS,
-    job_tab=control.tab_of, job_actions=control.actions, CARD_STYLES=CARD_STYLES, CARD_WIDTHS=CARD_WIDTHS)
+    job_tab=control.tab_of, job_actions=control.actions, CARD_STYLES=CARD_STYLES, CARD_WIDTHS=CARD_WIDTHS,
+    aos_for=lambda request, user=None: _aos_for(request, user))
+
+
+def _aos_for(request, user):
+    """v1.2: the AdminOS look for base.html, or None (NetGate's own look). A problem here never breaks a page."""
+    from .. import adminos_look
+    try:
+        return adminos_look.look_for(request, user)
+    except Exception as err:   # noqa: BLE001 - the page must still open
+        log("warning", "web", f"AdminOS look: {type(err).__name__}: {err}")
+        return None
 
 
 # ---------- login & permissions ----------

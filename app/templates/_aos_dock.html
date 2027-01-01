@@ -1,0 +1,38 @@
+{# v1.2 AdminOS look: the dock (the same places as the left menu, with the same permissions) #}
+{% set icons = {
+  'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  'inbox': '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>',
+  'contacts': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.6c2.2.4 3.6 2.1 4 4.9"/>',
+  'directories': '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+  'keywords': '<path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="8" cy="8" r="1.6"/>',
+  'requests': '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  'people': '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.3 4-6.5 8-6.5s7.2 2.2 8 6.5"/>',
+  'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  'help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
+  'dev': '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
+  'testing': '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5-6"/>'
+} %}
+{% set settings_navs = ('dirs','ai','night','crawler','engines','connections','display','reject','account','tags','themes','backups','prodcats') %}
+{% macro item(key, href, label, on, badge=0) -%}
+<a href="{{ href }}" class="aos-dock-item {% if on %}on{% endif %}" aria-label="{{ label }}{% if badge %}, {{ badge }} new{% endif %}" {% if on %}aria-current="page"{% endif %}>
+  <span class="aos-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ icons[key]|safe }}</svg></span>
+  <span class="aos-dock-label" aria-hidden="true">{{ label }}</span>
+  {% if badge %}<span class="aos-badge" aria-hidden="true">{{ badge if badge < 100 else '99+' }}</span>{% endif %}
+</a>
+{%- endmacro %}
+<nav class="aos-dock" aria-label="Main">
+  {% if can(user, 'view') %}
+  {% if can(user, 'see_dashboard') %}{{ item('dashboard', '/', 'Dashboard', active_nav == 'dashboard') }}{% endif %}
+  {% if can(user, 'see_inbox') %}{{ item('inbox', '/inbox', 'Inbox', active_nav == 'inbox', inbox_n) }}{% endif %}
+  {{ item('contacts', '/contacts', 'All Contacts', active_nav == 'contacts') }}
+  {{ item('directories', '/directories', 'Directories', active_nav == 'directories' or ((active_nav or '').startswith('d') and active_nav[1:].isdigit())) }}
+  {% if can_any(user, ['manage_keywords', 'request', 'keywords']) %}{{ item('keywords', '/keywords', 'Keywords', active_nav == 'keywords') }}{% endif %}
+  {% endif %}
+  {% if can(user, 'see_requests') %}{{ item('requests', '/requests', 'Requests', active_nav == 'requests') }}{% endif %}
+  <span class="aos-dock-sep" aria-hidden="true"></span>
+  {% if can_any(user, ['manage_users', 'manage_roles']) %}{{ item('people', '/people', 'People', active_nav in ('users', 'roles', 'logins')) }}{% endif %}
+  {{ item('settings', '/settings', 'Settings', active_nav in settings_navs) }}
+  {{ item('help', '/help', 'Help', active_nav == 'help') }}
+  {% if can_any(user, ['debug', 'logs', 'tester', 'training_export', 'dev_help']) %}{{ item('dev', '/dev', 'Developer Tools', active_nav == 'dev') }}{% endif %}
+  {% if can(user, 'testing') %}{{ item('testing', '/testing', 'Testing Guide', active_nav == 'testing') }}{% endif %}
+</nav>

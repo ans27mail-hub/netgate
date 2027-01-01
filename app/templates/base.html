@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+{% set aos = aos_for(request, user if user is defined else none) %}
+<html lang="en"{% if aos %} class="aos" data-aos-theme="{{ aos.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,10 +10,59 @@
   <link rel="stylesheet" href="{{ theme_font or 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap' }}">
   <link rel="stylesheet" href="/static/app.css?v={{ VERSION }}">
   {% if theme_css %}<style>{{ theme_css|safe }}</style>{% endif %}
+  {% if aos %}{# v1.2: the AdminOS look, from the AdminOS server's theme kit (saved by NetGate) #}
+  {% for m, href in aos.kits.items() %}<link rel="stylesheet" href="{{ href }}"{% if aos.mode == 'auto' %} media="(prefers-color-scheme: {{ m }})"{% endif %}>
+  {% endfor %}<link rel="stylesheet" href="/static/aos.css?v={{ VERSION }}">
+  <script>
+    // Inside an AdminOS window (AdminOS sent adminos_frame=1): no wallpaper, no outer frame, no clock
+    (function () {
+      var inside = {{ 'true' if aos.frame else 'false' }} && (window.top !== window.self || /Electron\//.test(navigator.userAgent));
+      if (inside) document.documentElement.classList.add('aos-embedded');
+    })();
+  </script>
+  {% endif %}
   <script src="/static/htmx.min.js?v=2.0.3"></script>
 </head>
 <body style="{{ page_style or '' }}">
+{% if aos %}<div class="aos-wall" aria-hidden="true"></div>{% endif %}
 {% block body %}
+{% if aos %}
+{% set page_title = self.title()|replace(' · NetGate', '')|trim %}
+<div class="aos-desktop">
+  {% include "_aos_topbar.html" %}
+  <div class="aos-window">
+    <div class="aos-headerbar">
+      <h1 class="aos-title">{{ 'Dashboard' if page_title == 'NetGate' else page_title }}</h1>
+      {% set search_action = path if (path.startswith('/d/') or path == '/inbox') else '/contacts' %}
+      <form class="topsearch" action="{{ search_action }}" method="get" role="search">
+        {% if path == '/inbox' and tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+        <label for="topq" class="sr">Search</label>
+        <input id="topq" class="aos-input" type="search" name="q" value="{{ q or '' }}" placeholder="{% if path == '/inbox' %}Search the Inbox…{% elif sel_group %}Search {{ sel_group.name }}…{% else %}Search all contacts…{% endif %}">
+      </form>
+      {% if help %}<button type="button" class="aos-btn help-btn" aria-label="Help for this page" hx-get="/help/{{ help }}?partial=1" hx-target="#helpbody" onclick="document.getElementById('helpdlg').showModal()">?</button>{% endif %}
+      {% if add_groups or can(user, 'add_contacts') %}<a href="/contacts/add{% if sel_group %}?group={{ sel_group.id }}{% endif %}" class="aos-btn">+ Add Contact</a>{% endif %}
+      {% if req_groups %}<button type="button" class="aos-btn aos-btn-primary" onclick="document.getElementById('ask').showModal()">+ Run Discovery</button>{% endif %}
+    </div>
+    {% if sel_group and path.startswith('/d/') %}{% include "_dirswitch.html" %}{% endif %}
+    <main class="wrap page aos-window-body">
+      {% if flash %}<div class="flash {% if flash[1] %}err{% endif %}" role="status">{{ flash[0] }}</div>{% endif %}
+      {{ self.content() }}
+    </main>
+  </div>
+  {% include "_aos_dock.html" %}
+</div>
+<script>
+  (function () {
+    var el = document.getElementById('aosclock');
+    function tick() {
+      var d = new Date();
+      el.textContent = d.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}) + '  ' +
+        d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
+    }
+    if (el) { tick(); setInterval(tick, 20000); }
+  })();
+</script>
+{% else %}
 <div class="shell">
   {% include "_sidebar.html" %}
   <div class="content">
@@ -41,6 +91,7 @@
     </main>
   </div>
 </div>
+{% endif %}
 
 {% if req_groups %}
 <dialog id="ask" aria-labelledby="ask-title">

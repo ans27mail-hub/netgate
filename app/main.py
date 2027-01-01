@@ -8,18 +8,30 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import adminos_look
 from .db import SessionLocal, User, init_db, log
 from .web import (add_routes, auth_routes, backup_routes, contacts_routes, dashboard_routes, engine_routes,
                   help_routes, inbox_routes, keyword_routes, look_routes, people_routes, requests_routes,
-                  settings_routes, browser_routes, company_routes, testing_routes)
+                  settings_routes, browser_routes, company_routes, testing_routes, aos_routes)
 from .web.common import BASE, SECRET, VERSION, Forbidden, LoginRequired, MustChangePassword
 
 app = FastAPI(title="NetGate")
+
+
+@app.middleware("http")
+async def _adminos_look(request: Request, call_next):
+    # v1.2: AdminOS sends each person's look in the first address (before any redirect to the login page)
+    if "adminos_theme" in request.query_params:
+        adminos_look.from_address(request)
+    return await call_next(request)
+
+
+# added after the middleware above, so it runs first and the session is ready there
 app.add_middleware(SessionMiddleware, secret_key=SECRET, same_site="lax", max_age=14 * 24 * 3600)
 app.mount("/static", StaticFiles(directory=os.path.join(BASE, "static")), name="static")
 for module in (auth_routes, dashboard_routes, inbox_routes, add_routes, contacts_routes, requests_routes, settings_routes,
                people_routes, help_routes, look_routes, backup_routes, engine_routes, keyword_routes, browser_routes,
-               company_routes, testing_routes):
+               company_routes, testing_routes, aos_routes):
     app.include_router(module.router)
 
 

@@ -68,7 +68,21 @@
       </section>
     </form>
 
-    {% if allow_personal or can(user, 'display_all') %}
+    {% if aos_cfg.on and (aos_cfg.personal or can(user, 'display_all')) %}
+    <form method="post" action="/settings/display/aos-mode" class="panel row" id="aos-mode" style="align-items:flex-end">
+      <label class="field" style="flex:0 1 280px">Light or dark (AdminOS look) — only for you
+        <select name="aos_mode">
+          <option value="" {% if not my_aos_mode %}selected{% endif %}>Like everyone ({{ {'light': 'Light', 'dark': 'Dark', 'auto': 'Like the computer'}[aos_cfg.mode] }})</option>
+          <option value="light" {% if my_aos_mode == 'light' %}selected{% endif %}>Light</option>
+          <option value="dark" {% if my_aos_mode == 'dark' %}selected{% endif %}>Dark</option>
+          <option value="auto" {% if my_aos_mode == 'auto' %}selected{% endif %}>Like the computer</option>
+        </select></label>
+      <button type="submit" class="btn btn-primary">Save</button>
+      <span class="hint" style="flex:1 1 260px">NetGate uses the AdminOS look, so colours come from AdminOS. Inside AdminOS, NetGate follows your AdminOS theme.</span>
+    </form>
+    {% endif %}
+
+    {% if (allow_personal or can(user, 'display_all')) and not aos_cfg.on %}
     <form method="post" action="/settings/display/look" class="panel stack" id="look">
       <div class="row" style="justify-content:space-between;align-items:baseline"><h2>My Look</h2><span class="hint">Colours, fonts and text size — only for you. {% if can(user, 'display_all') %}The look for everyone is set in <a href="/settings/themes">Settings → Themes</a>.{% endif %}</span></div>
       <fieldset class="lookgrid" style="border:0;padding:0;margin:0">

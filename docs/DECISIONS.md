@@ -2,6 +2,14 @@
 
 A dated log of choices and why. Newest first within each date. Don't undo one without asking the owner.
 
+## 2027-01-01 (v1.2)
+- **The AdminOS look is a theme kit from the AdminOS server, not a copy in NetGate** (owner: one AdminOS theme for all apps; updating it updates them all). AdminOS 0.15.2 serves `/theme/list.json`, `/theme/kit.css?theme=&mode=&accent=` and the Inter font without sign-in (colours and shapes only). NetGate stores every kit it used in `app_settings` (`adminos_look.kits`, fonts in `adminos_look.font.*`) and serves them itself at `/aos/kit.css` and `/aos/fonts/…`; a kit older than 5 minutes is fetched again in the background; after a failure it waits a minute. No saved kit and no AdminOS → NetGate's own look.
+- **"Like an AdminOS desktop"** (owner's choice over "NetGate layout in AdminOS colours"): top bar, one window, dock, even on the plain web. The left menu becomes the dock (same permissions); Saved Views move to a top-bar menu; the user menu has Light or Dark, Change My Password, Log Out.
+- **NetGate's colour names point at the AdminOS ones** (`app/static/aos.css`: `--card` → `--os-card-bg` …). NetGate adds no colours of its own; fixed light colours (badges, bars) use theme colours in this look.
+- **Inside AdminOS:** AdminOS adds `adminos_theme`, `adminos_mode`, `adminos_accent`, `adminos_frame=1` to the first address when the web app has *Share each person's AdminOS look* on. A middleware keeps them in the login session before any redirect. The embedded layout (no wallpaper, frame or clock) is used only when the page really is in a frame or in AdminOS.exe (Electron), so the same browser opening NetGate directly keeps the full desktop.
+- The kit comes over plain http by default (AdminOS port 8443 answers both): it is only colours and shapes, and AdminOS's own certificate authority isn't on the NetGate server. An https address works without checking the certificate, for the same reason.
+- NetGate's own themes stay and are used whenever the AdminOS look is off.
+
 ## 2027-01-01 (v1.1)
 - **NetGate runs on its own Proxmox LXC without Docker** (owner: "install directly on lxc, not on docker inside lxc"). Aim: any app container can be opened on the web, from the AdminOS client and inside AdminOS. Installed by `install.sh` on Ubuntu 24.04 into `/opt/netgate` (`app/` = the git checkout, `venv/`, `renderer-venv/`, `searxng-src/` + `searxng-venv/`, `ms-playwright/`, `backups/`), system user `netgate`, Postgres 16 and Redis from Ubuntu. Each container of `docker-compose.yml` became a systemd service (`netgate-web`, `-worker`, `-night`, `-scheduler`, `-backup`, `-renderer`, `-searxng`) grouped by `netgate.target`.
 - **One `netgate` command for both ways.** `/etc/netgate/native` switches it to the no-Docker way; Docker mode is unchanged. Service files are written again by every `netgate update` (`netgate setup`), so a new version can change how its parts run. Server commands without Docker run as root.

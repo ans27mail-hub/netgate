@@ -1,5 +1,13 @@
 # What's new
 
+## v1.2 — 1 Jan 2027 · The AdminOS look
+
+- **NetGate can look like an AdminOS desktop** (Settings → Themes → **AdminOS Look**): a top bar with the clock, the running AI jobs and your name; each page in a window with its title, search and the main buttons; and a **dock** at the bottom instead of the left menu. Colours, font and shapes come from the AdminOS server (Glass or GNOME, light or dark, a colour), so a change to the AdminOS themes reaches NetGate by itself within a few minutes.
+- **Light or dark for each person** (Settings → Display), or *Like the computer*.
+- **Inside AdminOS** (web app with *Share each person's AdminOS look* switched on), NetGate follows each person's own AdminOS theme and leaves out the wallpaper and outer frame, because the AdminOS window already has them.
+- **Works when AdminOS is off:** NetGate keeps a copy of the look and the font. Switch the AdminOS look off and NetGate looks exactly as before.
+- The login page shows a window on the AdminOS wallpaper.
+
 ## v1.1 — 1 Jan 2027 · Install on its own container without Docker, Upload a Backup
 
 - **NetGate can now run on its own Proxmox container (LXC) without Docker.** One command installs everything straight on Ubuntu 24.04: the website, the search workers, the night batch, the database, the job queue, the headless browser and the search engine, each as a normal system service that starts by itself. `netgate update`, `rollback`, `backup`, `restore`, `status`, `logs`, `restart`, `stop` and `start` work the same as before. The Docker way on the PC keeps working unchanged.

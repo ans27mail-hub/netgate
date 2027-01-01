@@ -6,6 +6,52 @@
   <div class="scontent">
     <div class="shead"><h1>Themes</h1><span class="sub">Colours, font, corners and spacing. The layout stays the same.</span></div>
 
+    <form method="post" action="/settings/themes/adminos" class="panel stack" id="adminos">
+      <div class="row" style="align-items:baseline;justify-content:space-between">
+        <h2>AdminOS Look</h2>
+        <span class="hint">NetGate looks like an AdminOS desktop — top bar, window and dock — in a theme of your AdminOS server. When AdminOS themes change (with an AdminOS update), NetGate follows within a few minutes.</span>
+      </div>
+      <label class="check-inline"><input type="checkbox" name="on" {% if aos_cfg.on %}checked{% endif %}> Use the AdminOS look (NetGate's own themes below are then not used)</label>
+      <div class="row">
+        <label class="field" style="flex:1 1 280px">AdminOS address
+          <input type="text" name="url" value="{{ aos_cfg.url }}" placeholder="http://192.168.33.81:8443" inputmode="url"></label>
+        {% if aos_info and aos_info.themes %}
+        {% set cur_t = (aos_info.themes|selectattr('id', 'equalto', aos_cfg.theme)|first) or aos_info.themes[0] %}
+        <label class="field" style="flex:0 1 200px">Theme
+          <select name="theme" onchange="aosAccents(this)">{% for t in aos_info.themes %}<option value="{{ t.id }}" {% if t.id == cur_t.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+        <label class="field" style="flex:0 1 200px">Colour
+          <select name="accent" id="aos-accent" data-themes="{{ aos_info.themes|tojson|forceescape }}">{% for a in cur_t.accents %}<option value="{{ a.id }}" {% if a.id == aos_cfg.accent %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+        {% else %}
+        <input type="hidden" name="theme" value="{{ aos_cfg.theme }}"><input type="hidden" name="accent" value="{{ aos_cfg.accent }}">
+        {% endif %}
+        <label class="field" style="flex:0 1 240px">Light or dark
+          <select name="mode">
+            <option value="light" {% if aos_cfg.mode == 'light' %}selected{% endif %}>Light</option>
+            <option value="dark" {% if aos_cfg.mode == 'dark' %}selected{% endif %}>Dark</option>
+            <option value="auto" {% if aos_cfg.mode == 'auto' %}selected{% endif %}>Like the computer</option>
+          </select></label>
+      </div>
+      <label class="check-inline"><input type="checkbox" name="personal" {% if aos_cfg.personal %}checked{% endif %}> Let each person pick light or dark for themselves (Settings → Display → My Look)</label>
+      {% if aos_error %}<div class="flash err" role="status">{{ aos_error }}</div>
+      {% elif aos_info %}<span class="hint">Connected to AdminOS {{ aos_info.adminos }} · {{ aos_info.themes|length }} themes.</span>{% endif %}
+      <span class="hint">Inside AdminOS, NetGate follows each person's own AdminOS theme when the web app has <b>Share each person's AdminOS look</b> switched on (AdminOS Settings → Web apps → Edit).</span>
+      <div class="btnrow">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="/settings/themes?aos=check#adminos" class="btn btn-outline">Check the Connection</a>
+      </div>
+    </form>
+
+    <script>
+      // the colours of the chosen AdminOS theme
+      function aosAccents(sel) {
+        var box = document.getElementById('aos-accent'), list = JSON.parse(box.dataset.themes || '[]');
+        var t = list.filter(function (x) { return x.id === sel.value; })[0];
+        if (!t) return;
+        box.innerHTML = '';
+        t.accents.forEach(function (a) { var o = document.createElement('option'); o.value = a.id; o.textContent = a.name; o.selected = a.id === t.default_accent; box.appendChild(o); });
+      }
+    </script>
+
     <form method="post" action="/settings/themes" class="panel row" style="align-items:center">
       <input type="hidden" name="action" value="settings">
       <label class="field" style="flex:0 1 240px">Theme for everyone

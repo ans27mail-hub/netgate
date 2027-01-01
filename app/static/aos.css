@@ -1,0 +1,81 @@
+/* v1.2 AdminOS look. The AdminOS server's theme kit (/aos/kit.css) gives the --os-* colours and the desktop
+   parts (aos-topbar, aos-window, aos-dock …). This file only points NetGate's own colour names at them and fits
+   NetGate's pages into the window - no colours of its own, so the AdminOS theme decides everything. */
+
+html.aos {
+  --ink: var(--os-text); --ink-2: var(--os-text); --muted: var(--os-text-muted); --muted-2: var(--os-text-muted);
+  --line: var(--os-border); --line-2: var(--os-border);
+  --line-strong: color-mix(in srgb, var(--os-text) 24%, transparent);
+  --bg: transparent; --card: var(--os-card-bg); --field: var(--os-view-bg);
+  --accent: var(--os-accent); --accent-dark: color-mix(in srgb, var(--os-accent) 85%, #000); --accent-fg: var(--os-accent-fg);
+  --accent-ink: color-mix(in srgb, var(--os-accent) 80%, var(--os-text));
+  --accent-soft: color-mix(in srgb, var(--os-accent) 12%, var(--os-card-bg));
+  --accent-line: color-mix(in srgb, var(--os-accent) 35%, var(--os-card-bg));
+  --side: var(--os-sidebar-bg); --side-text: var(--os-text); --side-muted: var(--os-text-muted);
+  --side-hi: var(--os-button-active); --side-hover: var(--os-button-hover); --side-line: var(--os-border);
+  --radius: var(--os-radius-window); --radius-md: var(--os-radius); --radius-sm: var(--os-radius-small);
+  --font: var(--os-font); --display: var(--os-font);
+}
+html.aos body { background: transparent; color: var(--os-text); font-family: var(--os-font); }
+/* links keep NetGate's own rules (they use --accent); the desktop parts keep the kit's colours */
+html.aos .aos-topbar a, html.aos .aos-dock a, html.aos .aos-menu a { color: inherit; }
+html.aos a.aos-btn { color: var(--os-text); }
+html.aos a.aos-btn-primary { color: var(--os-accent-fg); }
+
+/* window header: title, search and the main buttons */
+.aos-headerbar .aos-title { font-size: 15px; }
+.aos-headerbar .topsearch { flex: 1 1 260px; max-width: 520px; display: flex; }
+.aos-headerbar .topsearch input { flex: 1; min-height: 32px; border-radius: 999px; }
+.aos-headerbar .aos-btn { min-height: 32px; padding: 5px 12px; font-size: 13px; }
+html.aos .page { padding-top: 16px; padding-bottom: 28px; }
+html.aos .aos-window > .ds, html.aos .aos-window > nav { background: transparent; }
+
+/* pop-ups in the top bar */
+.aos-pop { position: relative; }
+.aos-pop > summary, .aos-topbar .jobs-pop > summary { list-style: none; }
+.aos-pop > summary::-webkit-details-marker, .aos-topbar .jobs-pop > summary::-webkit-details-marker { display: none; }
+.aos-pop > .aos-menu { top: calc(100% + 4px); left: 0; }
+.aos-pop-right > .aos-menu { left: auto; right: 0; }
+.aos-pop form { margin: 0; }
+.aos-pop .nav-view { display: flex; align-items: center; gap: 4px; }
+.aos-pop .nav-view a { flex: 1; }
+.aos-pop .nav-view button { width: auto; padding: 4px 8px; }
+.aos-topbar .jobs-pop { position: relative; }
+.aos-topbar .jobs-pop .activity { color: var(--os-text); }
+
+/* panels, cards, fields and windows take the theme's glass and corners */
+html.aos .panel, html.aos .card, html.aos .empty { background: var(--os-card-bg); border-color: var(--os-border); }
+html.aos input[type=text], html.aos input[type=password], html.aos input[type=search], html.aos input[type=number],
+html.aos input[type=url], html.aos input[type=email], html.aos select, html.aos textarea {
+  background: var(--os-input-bg); border-color: transparent; color: var(--os-text); border-radius: var(--os-radius); }
+html.aos input:focus, html.aos select:focus, html.aos textarea:focus { outline: 2px solid var(--os-accent); outline-offset: -1px; }
+html.aos .btn { border-radius: var(--os-radius); }
+html.aos .btn-outline { background: var(--os-button-bg); border-color: transparent; color: var(--os-text); }
+html.aos .btn-outline:hover { background: var(--os-button-hover); border-color: transparent; color: var(--os-text); }
+html.aos .btn-danger { background: var(--os-button-bg); border-color: transparent; color: var(--os-destructive); }
+html.aos .flash { background: color-mix(in srgb, var(--os-control-maximize) 16%, var(--os-card-bg)); color: var(--os-text); }
+html.aos .flash.err { background: color-mix(in srgb, var(--os-destructive) 16%, var(--os-card-bg)); }
+html.aos dialog { background: var(--os-window-bg); color: var(--os-text); border: 1px solid var(--os-border);
+  border-radius: var(--os-radius-window); box-shadow: var(--os-window-shadow); }
+html[data-aos-theme='glass'] dialog { backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
+html.aos dialog::backdrop { background: rgba(0, 0, 0, .28); }
+
+/* log in and first admin: a window on the wallpaper */
+html.aos .auth { background: transparent; }
+html.aos .auth .panel { background: var(--os-window-bg); border-color: var(--os-border); border-radius: var(--os-radius-window);
+  box-shadow: var(--os-window-shadow); }
+html[data-aos-theme='glass'] .auth .panel { backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
+
+@media (max-width: 700px) {
+  .aos-headerbar .topsearch { order: 5; flex-basis: 100%; max-width: none; }
+}
+
+/* badges and bars: NetGate's fixed light colours become theme colours, so dark themes read well too */
+html.aos .badge, html.aos .badge.grey { background: var(--os-button-bg); color: var(--os-text); }
+html.aos .badge.green, html.aos .badge.st-done { background: color-mix(in srgb, var(--os-control-maximize) 20%, var(--os-card-bg)); color: var(--os-text); }
+html.aos .badge.amber, html.aos .badge.st-paused { background: color-mix(in srgb, var(--os-control-minimize) 22%, var(--os-card-bg)); color: var(--os-text); }
+html.aos .badge.red, html.aos .badge.st-failed, html.aos .badge.st-rejected { background: color-mix(in srgb, var(--os-destructive) 18%, var(--os-card-bg)); color: var(--os-text); }
+html.aos .badge.purple { background: color-mix(in srgb, #7b4fe0 20%, var(--os-card-bg)); color: var(--os-text); }
+html.aos .bar { background: var(--os-button-bg); }
+html.aos .bar.good > span { background: var(--os-control-maximize); }
+html.aos .bar.low > span { background: var(--os-control-minimize); }

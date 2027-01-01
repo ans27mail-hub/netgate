@@ -6,6 +6,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import func, select
 
+from .. import adminos_look as AOS
 from .. import ai, control, crawl, ebay, methods
 from .. import themes as TH
 from ..auth import can, can_any
@@ -702,6 +703,7 @@ def display_page(request: Request):
                       themes=themes, theme_by_id={**{t["id"]: t for t in themes}, default: TH.get(
                           get_setting(s, "themes", []), default, fonts)},
                       my_theme=(user.prefs or {}).get("theme") or "", look=(user.prefs or {}).get("look") or {},
+                      aos_cfg=AOS.settings(s), my_aos_mode=(user.prefs or {}).get("aos_mode") or "",
                       font_names=list(TH.FONTS) + [f for f in fonts if f not in TH.FONTS], SIZES=TH.SIZES,
                       allow_personal=th.get("allow_personal", True), default_theme=default)
 

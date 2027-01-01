@@ -1,0 +1,33 @@
+{# v1.2 AdminOS look: the top bar #}
+<header class="aos-topbar">
+  <a href="{{ start_page(user) }}" class="aos-topbar-name">NetGate</a>
+  {% if views %}
+  <details class="aos-pop">
+    <summary class="aos-topbar-btn">Saved Views ▾</summary>
+    <div class="aos-menu">
+      {% for v in views %}
+      <span class="nav-view"><a href="{{ v.path }}?{{ v.qs }}">{{ v.name }}</a>
+        <form method="post" action="/views/delete"><input type="hidden" name="name" value="{{ v.name }}"><button type="submit" aria-label="Remove saved view {{ v.name }}" title="Remove">×</button></form></span>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+  <span class="aos-topbar-sep"></span>
+  {% if can(user, 'see_requests') %}
+  <details class="jobs-pop" {% if running_n %}data-running{% endif %}>
+    <summary hx-get="/activity" hx-target="#activity" hx-trigger="click once" class="aos-topbar-btn"><span class="aos-dot {% if not running_n %}off{% endif %}" aria-hidden="true"></span>{% if running_n %}{{ running_n }} AI Job{{ '' if running_n == 1 else 's' }} Running{% else %}No AI Jobs Running{% endif %} ▾</summary>
+    <section class="activity" id="activity" hx-get="/activity" hx-trigger="every 5s [document.querySelector('.jobs-pop').open]" hx-swap="innerHTML"><p class="sub">Loading…</p></section>
+  </details>
+  {% endif %}
+  <span class="aos-clock" id="aosclock" aria-hidden="true"></span>
+  <details class="aos-pop aos-pop-right">
+    <summary class="aos-topbar-btn" aria-label="Your account: {{ user.username }}">{{ user.username }} ▾</summary>
+    <div class="aos-menu">
+      <span class="sub" style="display:block;padding:6px 10px">{{ user.username }} · {{ user.role }}</span>
+      <a href="/settings/display#aos-mode">Light or Dark</a>
+      <a href="/account/password">Change My Password</a>
+      <form method="post" action="/logout"><button type="submit">Log Out</button></form>
+      <span class="sub" style="display:block;padding:6px 10px">NetGate {{ VERSION }}</span>
+    </div>
+  </details>
+</header>
