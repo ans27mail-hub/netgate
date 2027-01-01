@@ -1,5 +1,6 @@
 # NetGate releases, newest first:  version  commit  date  description
 # 'netgate versions', 'netgate version' and 'netgate rollback' read this file.
+v1.2.1  81f2230  2027-01-01  Fix: search workers start without Docker
 v1.2  361fb9b  2027-01-01  The AdminOS look: top bar, window and dock from the AdminOS server's theme
 v1.1  f3d34b5  2027-01-01  Install on its own container without Docker, Upload a Backup to move data
 v1.0  162790c  2026-10-20  Keyword Library + Search Builder (languages), Browser search + Solve CAPTCHA Yourself, Company page (Verify, profile, products), moving with different fields, Testing Guide, Dashboard layout
